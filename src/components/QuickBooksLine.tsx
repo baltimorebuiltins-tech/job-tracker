@@ -34,13 +34,13 @@ export default function QuickBooksLine({
   } else if (number && changed) {
     tone = " waiting";
     text = `${kind} #${number} is ${money(quickBooksTotal!)} in QuickBooks, but ${money(total)} here`;
-    action = { label: "Mark ready to update", status: "ready" };
+    action = { label: "Send update to QuickBooks", status: "ready" };
   } else if (number) {
     tone = " linked";
     text = `QuickBooks ${kind.toLowerCase()} #${number}`;
   } else {
     text = "Draft. Not in QuickBooks yet, so it has no number.";
-    action = { label: "Mark ready for QuickBooks", status: "ready" };
+    action = { label: "Send to QuickBooks", status: "ready" };
   }
 
   return (

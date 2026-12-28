@@ -79,6 +79,7 @@ export default function EstimateRoomsEditor({
   }
 
   async function deleteRoom(room: EstimateRoom) {
+    if (!confirm(`Remove "${room.room_name}" from this estimate? This can't be undone.`)) return;
     await supabase.from("estimate_rooms").delete().eq("id", room.id);
     const nextRooms = rooms.filter((r) => r.id !== room.id);
     setRooms(nextRooms);
@@ -259,6 +260,7 @@ export default function EstimateRoomsEditor({
         <button type="button" onClick={regeneratePdf} disabled={regenerating}>
           {regenerating ? "Regenerating…" : "Regenerate estimate PDF"}
         </button>
+        <span className="muted">Changes save automatically.</span>
       </div>
       {regenerateMsg && <p className="notice-text">{regenerateMsg}</p>}
       {error && <p className="error-text">{error}</p>}
