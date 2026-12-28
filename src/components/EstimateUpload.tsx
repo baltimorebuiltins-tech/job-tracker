@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase, Job } from "../supabaseClient";
-import { parseEstimateWorkbook, generateEstimatePdfBase64 } from "../lib/estimate";
+import { apiPost } from "../lib/api";
+import { parseEstimateWorkbook, generateEstimatePdfBase64, estimateFileName } from "../lib/estimate";
 
 export default function EstimateUpload({
   job,
@@ -58,24 +59,20 @@ export default function EstimateUpload({
 
       const { base64 } = await generateEstimatePdfBase64({
         customerName: job.client ?? "",
-        estimateNumber: job.job_number ?? job.id.slice(0, 6),
+        estimateNumber: job.qbo_estimate_number ?? "Draft",
         date: new Date().toLocaleDateString(),
         rooms,
         delivery,
         preparedBy,
       });
 
-      const pdfFileName = `Estimate #${job.job_number ?? ""}.pdf`.replace(/\s+/g, " ");
+      const pdfFileName = estimateFileName(job);
       const basePath = job.dropbox_folder_path || `/${job.name}`;
 
-      const res = await fetch("/api/dropbox-upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          path: `${basePath}/Estimates`,
-          fileName: pdfFileName,
-          fileBase64: base64,
-        }),
+      const res = await apiPost("/api/dropbox-upload", {
+        path: `${basePath}/Estimates`,
+        fileName: pdfFileName,
+        fileBase64: base64,
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));

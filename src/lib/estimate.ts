@@ -1,6 +1,13 @@
 import * as XLSX from "xlsx";
 import pdfMake from "./pdfMakeSetup";
 
+/** File name for an estimate PDF: the QuickBooks number, or a draft named for its job. */
+export function estimateFileName(job: { job_number: string | null; qbo_estimate_number: string | null }) {
+  return job.qbo_estimate_number
+    ? `Estimate #${job.qbo_estimate_number}.pdf`
+    : `Draft estimate, job ${job.job_number ?? ""}.pdf`.replace(/\s+\.pdf$/, ".pdf");
+}
+
 export type ParsedEstimateRoom = {
   roomName: string;
   detail: string;

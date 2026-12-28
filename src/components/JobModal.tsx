@@ -13,6 +13,8 @@ import PaymentsSection from "./PaymentsSection";
 import FileThumb from "./FileThumb";
 import EstimateUpload from "./EstimateUpload";
 import EstimateRoomsEditor from "./EstimateRoomsEditor";
+import InvoicesSection from "./InvoicesSection";
+import { apiPost } from "../lib/api";
 
 function categoryFolder(category: FileCategory) {
   switch (category) {
@@ -127,14 +129,10 @@ export default function JobModal({
     try {
       const base64 = await fileToBase64(file);
       const basePath = job.dropbox_folder_path || `/${job.name}`;
-      const res = await fetch("/api/dropbox-upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          path: `${basePath}/${categoryFolder(uploadCategory)}`,
-          fileName: file.name,
-          fileBase64: base64,
-        }),
+      const res = await apiPost("/api/dropbox-upload", {
+        path: `${basePath}/${categoryFolder(uploadCategory)}`,
+        fileName: file.name,
+        fileBase64: base64,
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -281,6 +279,15 @@ export default function JobModal({
             onTotalChanged={onChanged}
           />
         </div>
+
+        <InvoicesSection
+          job={job}
+          userId={userId}
+          onChanged={() => {
+            loadFiles();
+            onChanged();
+          }}
+        />
 
         <div className="job-section">
           <label>Files (synced to Dropbox)</label>

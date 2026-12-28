@@ -264,6 +264,14 @@ button.link-button:hover { background: none; color: var(--primary-dark); text-de
 .estimate-rooms-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 10px; flex-wrap: wrap; }
 .estimate-grand-total { font-weight: 700; font-size: 1rem; margin: 0; }
 
+/* QuickBooks number */
+.qb-line {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 9px 12px; margin: 10px 0; border-radius: 8px; background: #f1f3f5; font-size: 0.85rem; font-weight: 500;
+}
+.qb-line.waiting { background: #fef3c7; color: #78350f; }
+.qb-line.linked { background: #dcfce7; color: #14532d; }
+
 /* Payments */
 .payments-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 8px; }
 .payment-row {

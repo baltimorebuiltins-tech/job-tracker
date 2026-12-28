@@ -77,7 +77,14 @@ export default function CustomerDetailModal({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal modal-wide" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>{customer.name}</h2>
+          <div>
+            <h2>{customer.name}</h2>
+            <p className="subtitle">
+              {customer.qbo_name
+                ? `In QuickBooks as ${customer.qbo_name}`
+                : "Not linked to a QuickBooks customer yet"}
+            </p>
+          </div>
         </div>
 
         <form onSubmit={saveContact} className="job-detail-grid">

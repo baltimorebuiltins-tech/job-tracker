@@ -9,6 +9,7 @@ import CalendarView from "../components/CalendarView";
 import CalendarSyncPanel from "../components/CalendarSyncPanel";
 import RemindersBanner from "../components/RemindersBanner";
 import NewCustomerModal from "../components/NewCustomerModal";
+import NewEstimateModal from "../components/NewEstimateModal";
 import NewInvoiceModal from "../components/NewInvoiceModal";
 import CustomerDetailModal from "../components/CustomerDetailModal";
 import WeekStrip from "../components/WeekStrip";
@@ -30,6 +31,7 @@ export default function Board({
   const [search, setSearch] = useState("");
   const [showNewJob, setShowNewJob] = useState(false);
   const [showNewCustomer, setShowNewCustomer] = useState(false);
+  const [showNewEstimate, setShowNewEstimate] = useState(false);
   const [showNewInvoice, setShowNewInvoice] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -138,6 +140,9 @@ export default function Board({
           <button onClick={() => setShowNewJob(true)}>+ New job</button>
           <button className="secondary" onClick={() => setShowNewCustomer(true)}>
             + New customer
+          </button>
+          <button className="secondary" onClick={() => setShowNewEstimate(true)}>
+            + New estimate
           </button>
           <button className="secondary" onClick={() => setShowNewInvoice(true)}>
             + New invoice
@@ -319,6 +324,20 @@ export default function Board({
           onCreated={() => {
             setShowNewCustomer(false);
             loadAll();
+          }}
+        />
+      )}
+
+      {showNewEstimate && (
+        <NewEstimateModal
+          jobs={jobs}
+          customers={customers}
+          userId={session.user.id}
+          onClose={() => setShowNewEstimate(false)}
+          onReady={(job) => {
+            setShowNewEstimate(false);
+            setSelectedJob(job);
+            void loadAll();
           }}
         />
       )}

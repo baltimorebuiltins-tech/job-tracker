@@ -58,6 +58,10 @@ export default function JobCard({
             </span>
           )}
           {counts && counts.fileCount > 0 && <span className="pill">📎 {counts.fileCount}</span>}
+          {job.qbo_estimate_number && <span className="pill">Est. #{job.qbo_estimate_number}</span>}
+          {job.qbo_estimate_status === "ready" && (
+            <span className="pill due-soon">Waiting for QuickBooks</span>
+          )}
           {job.due_date && (
             <span className={`pill${duePillClass ? ` ${duePillClass}` : ""}`}>
               Due {job.due_date}

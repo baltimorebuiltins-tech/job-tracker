@@ -1,4 +1,5 @@
 import type { Config } from "@netlify/functions";
+import { requireSignIn } from "../lib/auth.mts";
 
 async function getDropboxAccessToken(): Promise<string> {
   const refreshToken = Netlify.env.get("DROPBOX_REFRESH_TOKEN");
@@ -35,6 +36,9 @@ export default async (req: Request) => {
       status: 405,
     });
   }
+
+  const denied = await requireSignIn(req);
+  if (denied) return denied;
 
   try {
     const { path, fileName, fileBase64 } = await req.json();

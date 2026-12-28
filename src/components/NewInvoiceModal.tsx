@@ -1,22 +1,30 @@
-import { useState } from "react";
-import { supabase, Job, Invoice, InvoiceItem } from "../supabaseClient";
+import { useEffect, useState } from "react";
+import { supabase, Job, Invoice, InvoiceItem, QboStatus } from "../supabaseClient";
 import { generateInvoicePdfBase64 } from "../lib/estimate";
+import { apiPost } from "../lib/api";
+import QuickBooksLine from "./QuickBooksLine";
 
 export default function NewInvoiceModal({
   jobs,
   userId,
+  initialJobId = "",
+  existing,
   onClose,
   onCreated,
 }: {
   jobs: Job[];
   userId: string;
+  initialJobId?: string;
+  /** An invoice to reopen instead of starting a new one. */
+  existing?: Invoice;
   onClose: () => void;
   onCreated: () => void;
 }) {
-  const [jobId, setJobId] = useState("");
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
+  const [jobId, setJobId] = useState(initialJobId);
+  const [copyEstimate, setCopyEstimate] = useState(false);
+  const [invoice, setInvoice] = useState<Invoice | null>(existing ?? null);
   const [items, setItems] = useState<InvoiceItem[]>([]);
-  const [delivery, setDelivery] = useState("0");
+  const [delivery, setDelivery] = useState(existing?.delivery?.toString() ?? "0");
   const [busy, setBusy] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [regenerateMsg, setRegenerateMsg] = useState<string | null>(null);
@@ -25,27 +33,78 @@ export default function NewInvoiceModal({
   const sortedJobs = [...jobs].sort((a, b) => a.name.localeCompare(b.name));
   const job = jobs.find((j) => j.id === jobId) ?? null;
 
+  useEffect(() => {
+    if (!existing) return;
+    void supabase
+      .from("invoice_items")
+      .select("*")
+      .eq("invoice_id", existing.id)
+      .order("position", { ascending: true })
+      .then(({ data, error: err }) => {
+        if (err) setError(err.message);
+        setItems((data ?? []) as InvoiceItem[]);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existing?.id]);
+
+  async function setQboStatus(status: QboStatus) {
+    if (!invoice) return;
+    const { error: err } = await supabase
+      .from("invoices")
+      .update({ qbo_status: status })
+      .eq("id", invoice.id);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    setInvoice({ ...invoice, qbo_status: status });
+    onCreated();
+  }
+
   async function startInvoice() {
     if (!jobId) return;
     setBusy(true);
     setError(null);
     try {
+      const { data: rooms, error: roomsErr } = copyEstimate
+        ? await supabase
+            .from("estimate_rooms")
+            .select("*")
+            .eq("job_id", jobId)
+            .order("position", { ascending: true })
+        : { data: [], error: null };
+      if (roomsErr) throw roomsErr;
+      const copied = rooms ?? [];
+      const startDelivery = copied.length > 0 ? job?.estimate_delivery ?? 0 : 0;
+      const startTotal = copied.reduce((sum, r) => sum + (r.price ?? 0), 0) + startDelivery;
+
       const { data: newInvoice, error: invoiceErr } = await supabase
         .from("invoices")
-        .insert({ job_id: jobId, created_by: userId })
+        .insert({ job_id: jobId, created_by: userId, delivery: startDelivery, total: startTotal })
         .select()
         .single();
       if (invoiceErr) throw invoiceErr;
 
-      const { data: firstItem, error: itemErr } = await supabase
+      const { data: firstItems, error: itemErr } = await supabase
         .from("invoice_items")
-        .insert({ invoice_id: newInvoice.id, item_name: "New item", detail: "", price: 0, position: 0 })
+        .insert(
+          copied.length > 0
+            ? copied.map((r, i) => ({
+                invoice_id: newInvoice.id,
+                item_name: r.room_name,
+                detail: r.detail ?? "",
+                price: r.price ?? 0,
+                position: i,
+              }))
+            : [{ invoice_id: newInvoice.id, item_name: "New item", detail: "", price: 0, position: 0 }]
+        )
         .select()
-        .single();
+        .order("position", { ascending: true });
       if (itemErr) throw itemErr;
 
       setInvoice(newInvoice as Invoice);
-      setItems(firstItem ? [firstItem as InvoiceItem] : []);
+      setItems((firstItems ?? []) as InvoiceItem[]);
+      setDelivery(startDelivery.toString());
     } catch (err: any) {
       setError(err.message ?? "Couldn't start the invoice.");
     } finally {
@@ -105,7 +164,7 @@ export default function NewInvoiceModal({
   }
 
   async function generatePdf() {
-    if (!invoice || !job) return;
+    if (!invoice?.qbo_number || !job) return;
     setRegenerating(true);
     setRegenerateMsg(null);
     setError(null);
@@ -120,24 +179,20 @@ export default function NewInvoiceModal({
       const deliveryValue = Number(delivery) || 0;
       const { base64 } = await generateInvoicePdfBase64({
         customerName: job.client ?? "",
-        invoiceNumber: invoice.invoice_number,
+        invoiceNumber: invoice.qbo_number,
         date: new Date().toLocaleDateString(),
         rooms: items.map((i) => ({ roomName: i.item_name, detail: i.detail ?? "", price: i.price })),
         delivery: deliveryValue,
         preparedBy,
       });
 
-      const pdfFileName = `Invoice #${invoice.invoice_number}.pdf`.replace(/\s+/g, " ");
+      const pdfFileName = `Invoice #${invoice.qbo_number}.pdf`;
       const basePath = job.dropbox_folder_path || `/${job.name}`;
 
-      const res = await fetch("/api/dropbox-upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          path: `${basePath}/Invoices`,
-          fileName: pdfFileName,
-          fileBase64: base64,
-        }),
+      const res = await apiPost("/api/dropbox-upload", {
+        path: `${basePath}/Invoices`,
+        fileName: pdfFileName,
+        fileBase64: base64,
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -170,7 +225,7 @@ export default function NewInvoiceModal({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal modal-wide" onClick={(e) => e.stopPropagation()}>
-        <h2>New invoice</h2>
+        <h2>{invoice?.qbo_number ? `Invoice #${invoice.qbo_number}` : "New invoice"}</h2>
 
         {!invoice ? (
           <>
@@ -188,6 +243,16 @@ export default function NewInvoiceModal({
                 ))}
               </select>
             </label>
+            {job?.estimate_total != null && (
+              <label className="checklist-row" style={{ marginTop: 12 }}>
+                <input
+                  type="checkbox"
+                  checked={copyEstimate}
+                  onChange={(e) => setCopyEstimate(e.target.checked)}
+                />
+                Start with the lines from this job's estimate
+              </label>
+            )}
             {error && <p className="error-text">{error}</p>}
             <div className="modal-actions">
               <button type="button" className="secondary" onClick={onClose}>
@@ -201,9 +266,19 @@ export default function NewInvoiceModal({
         ) : (
           <>
             <p className="muted">
-              Invoice #{invoice.invoice_number} for {job?.name}
+              For {job?.job_number ? `#${job.job_number} — ` : ""}
+              {job?.name}
               {job?.client ? ` (${job.client})` : ""}
             </p>
+
+            <QuickBooksLine
+              kind="Invoice"
+              status={invoice.qbo_status}
+              number={invoice.qbo_number}
+              quickBooksTotal={invoice.qbo_total}
+              total={total}
+              onSetStatus={setQboStatus}
+            />
 
             <div className="estimate-rooms">
               <div className="estimate-rooms-header">
@@ -284,11 +359,15 @@ export default function NewInvoiceModal({
             {regenerateMsg && <p className="notice-text">{regenerateMsg}</p>}
             {error && <p className="error-text">{error}</p>}
 
+            {!invoice.qbo_number && (
+              <p className="muted">The PDF can be made once QuickBooks has given this invoice a number.</p>
+            )}
+
             <div className="modal-actions">
               <button type="button" className="secondary" onClick={onClose}>
                 Close
               </button>
-              <button type="button" onClick={generatePdf} disabled={regenerating || items.length === 0}>
+              <button type="button" onClick={generatePdf} disabled={regenerating || items.length === 0 || !invoice.qbo_number}>
                 {regenerating ? "Generating…" : "Generate invoice PDF"}
               </button>
             </div>

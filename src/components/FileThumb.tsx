@@ -1,3 +1,4 @@
+import { apiPost } from "../lib/api";
 import { useState } from "react";
 import { supabase } from "../supabaseClient";
 
@@ -55,11 +56,11 @@ export default function FileThumb({
     setDeleting(true);
     try {
       if (file.dropbox_path) {
-        await fetch("/api/dropbox-delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ path: file.dropbox_path }),
-        });
+        const res = await apiPost("/api/dropbox-delete", { path: file.dropbox_path });
+        if (!res.ok) {
+          alert("Couldn't delete the file from Dropbox. Please try again.");
+          return;
+        }
       }
       await supabase.from("job_files").delete().eq("id", file.id);
       onDeleted?.();

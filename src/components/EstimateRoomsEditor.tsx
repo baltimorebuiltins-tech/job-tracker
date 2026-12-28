@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { supabase, Job, EstimateRoom } from "../supabaseClient";
-import { generateEstimatePdfBase64 } from "../lib/estimate";
+import { supabase, Job, EstimateRoom, QboStatus } from "../supabaseClient";
+import { generateEstimatePdfBase64, estimateFileName } from "../lib/estimate";
+import { apiPost } from "../lib/api";
+import QuickBooksLine from "./QuickBooksLine";
 
 export default function EstimateRoomsEditor({
   job,
@@ -88,6 +90,15 @@ export default function EstimateRoomsEditor({
     await recalcAndSaveTotal(rooms, deliveryValue);
   }
 
+  async function setQboStatus(status: QboStatus) {
+    const { error: err } = await supabase
+      .from("jobs")
+      .update({ qbo_estimate_status: status })
+      .eq("id", job.id);
+    if (err) setError(err.message);
+    onTotalChanged();
+  }
+
   async function regeneratePdf() {
     setRegenerating(true);
     setRegenerateMsg(null);
@@ -103,24 +114,20 @@ export default function EstimateRoomsEditor({
       const deliveryValue = Number(delivery) || 0;
       const { base64 } = await generateEstimatePdfBase64({
         customerName: job.client ?? "",
-        estimateNumber: job.job_number ?? job.id.slice(0, 6),
+        estimateNumber: job.qbo_estimate_number ?? "Draft",
         date: new Date().toLocaleDateString(),
         rooms: rooms.map((r) => ({ roomName: r.room_name, detail: r.detail ?? "", price: r.price })),
         delivery: deliveryValue,
         preparedBy,
       });
 
-      const pdfFileName = `Estimate #${job.job_number ?? ""}.pdf`.replace(/\s+/g, " ");
+      const pdfFileName = estimateFileName(job);
       const basePath = job.dropbox_folder_path || `/${job.name}`;
 
-      const res = await fetch("/api/dropbox-upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          path: `${basePath}/Estimates`,
-          fileName: pdfFileName,
-          fileBase64: base64,
-        }),
+      const res = await apiPost("/api/dropbox-upload", {
+        path: `${basePath}/Estimates`,
+        fileName: pdfFileName,
+        fileBase64: base64,
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -150,12 +157,33 @@ export default function EstimateRoomsEditor({
   const roomsTotal = rooms.reduce((sum, r) => sum + (r.price ?? 0), 0);
   const total = roomsTotal + (Number(delivery) || 0);
 
-  if (rooms.length === 0) return null;
+  if (rooms.length === 0) {
+    return (
+      <>
+        {/* An estimate that is already in QuickBooks keeps showing its number. */}
+        {job.qbo_estimate_number && (
+          <p className="muted">QuickBooks estimate #{job.qbo_estimate_number}</p>
+        )}
+        <button type="button" className="secondary" onClick={addRoom}>
+          + Type in an estimate
+        </button>
+        {error && <p className="error-text">{error}</p>}
+      </>
+    );
+  }
 
   let running = 0;
 
   return (
     <div className="estimate-rooms">
+      <QuickBooksLine
+        kind="Estimate"
+        status={job.qbo_estimate_status}
+        number={job.qbo_estimate_number}
+        quickBooksTotal={job.qbo_estimate_total}
+        total={total}
+        onSetStatus={setQboStatus}
+      />
       <div className="estimate-rooms-header">
         <span>Room</span>
         <span>Color / Finish</span>

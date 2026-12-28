@@ -1,11 +1,7 @@
 import { FormEvent, useState } from "react";
 import { supabase, JobStatus, Customer } from "../supabaseClient";
 
-function slugFolder(jobNumber: string, name: string) {
-  const base = `${jobNumber} ${name}`;
-  const cleaned = base.replace(/[\\/:*?"<>|]/g, "").trim();
-  return `/${cleaned || "Untitled Job"}`;
-}
+import { slugFolder } from "../lib/jobs";
 
 export default function NewJobModal({
   statuses,

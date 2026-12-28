@@ -18,6 +18,8 @@ export const linkFailed = linkParams.has("error_code") || linkParams.has("error"
 
 export const supabase = createClient(supabaseUrl, supabaseKey);
 
+export type QboStatus = "none" | "ready" | "linked";
+
 export type Job = {
   id: string;
   job_number: string | null;
@@ -32,6 +34,9 @@ export type Job = {
   dropbox_folder_path: string | null;
   estimate_total: number | null;
   estimate_delivery: number | null;
+  qbo_estimate_number: string | null;
+  qbo_estimate_total: number | null;
+  qbo_estimate_status: QboStatus;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -46,6 +51,7 @@ export type Customer = {
   notes: string | null;
   customer_notes: string | null;
   share_token: string;
+  qbo_name: string | null;
   created_at: string;
 };
 
@@ -120,6 +126,9 @@ export type Invoice = {
   id: string;
   job_id: string;
   invoice_number: string;
+  qbo_number: string | null;
+  qbo_total: number | null;
+  qbo_status: QboStatus;
   delivery: number;
   total: number;
   created_by: string | null;
