@@ -184,7 +184,7 @@ async function generateLineItemPdfBase64(opts: {
             width: "*",
             stack: [
               { text: "6602 Amleigh rd. Baltimore MD 21209", fontSize: 9 },
-              { text: "443-916-4269", fontSize: 9 },
+              { text: "410-493-6258", fontSize: 9 },
               { text: "Baltimorebuiltins@gmail.com", fontSize: 9 },
               { text: "To:", bold: true, margin: [0, 6, 0, 0], fontSize: 9 },
               { text: opts.customerName, fontSize: 9 },
