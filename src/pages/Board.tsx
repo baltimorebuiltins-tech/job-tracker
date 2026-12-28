@@ -16,7 +16,13 @@ import QuickNotes from "../components/QuickNotes";
 
 type Tab = "board" | "calendar" | "customers" | "notes" | string;
 
-export default function Board({ session }: { session: Session }) {
+export default function Board({
+  session,
+  onChangePassword,
+}: {
+  session: Session;
+  onChangePassword: () => void;
+}) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [statuses, setStatuses] = useState<JobStatus[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -137,6 +143,9 @@ export default function Board({ session }: { session: Session }) {
             + New invoice
           </button>
           <span className="muted">{session.user.email}</span>
+          <button className="secondary" onClick={onChangePassword}>
+            Change password
+          </button>
           <button className="secondary" onClick={() => supabase.auth.signOut()}>
             Sign out
           </button>

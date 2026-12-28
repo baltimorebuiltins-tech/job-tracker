@@ -10,6 +10,12 @@ if (!supabaseUrl || !supabaseKey) {
   );
 }
 
+// Read the emailed link's details before createClient clears them from the address.
+const linkParams = new URLSearchParams(window.location.hash.slice(1));
+export const openedFromResetLink =
+  linkParams.get("type") === "recovery" && linkParams.has("access_token");
+export const linkFailed = linkParams.has("error_code") || linkParams.has("error");
+
 export const supabase = createClient(supabaseUrl, supabaseKey);
 
 export type Job = {
