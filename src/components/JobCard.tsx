@@ -1,4 +1,4 @@
-import type { Job } from "../supabaseClient";
+import type { Job, JobRoom } from "../supabaseClient";
 
 export type JobCounts = {
   checklistTotal: number;
@@ -20,12 +20,17 @@ function dueDatePillClass(dueDate: string | null, status: string) {
 export default function JobCard({
   job,
   counts,
+  rooms,
+  roomTotal = 0,
   onOpen,
   onDragStart,
   dragging,
 }: {
   job: Job;
   counts?: JobCounts;
+  /** The job's rooms at this card's stage, when the job is split into rooms. */
+  rooms?: JobRoom[];
+  roomTotal?: number;
   onOpen: () => void;
   onDragStart: (e: React.DragEvent) => void;
   dragging: boolean;
@@ -45,6 +50,20 @@ export default function JobCard({
       </div>
       {job.client && <div className="muted">{job.client}</div>}
       {job.address && <div className="muted">{job.address}</div>}
+
+      {rooms && rooms.length > 0 && (
+        <div className="job-card-rooms">
+          <span className="job-card-rooms-count">
+            {rooms.length} of {roomTotal} room{roomTotal === 1 ? "" : "s"}
+          </span>
+          {rooms.map((r) => (
+            <span key={r.id} className="job-card-room">
+              {r.name}
+              {r.due_date ? ` · due ${Number(r.due_date.slice(5, 7))}/${Number(r.due_date.slice(8))}` : ""}
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="job-card-meta-row">
         <div className="job-card-pills">

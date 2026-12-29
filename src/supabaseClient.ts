@@ -112,6 +112,17 @@ export type JobFile = {
   uploaded_at: string;
 };
 
+/** A part of a job that moves through the stages on its own. */
+export type JobRoom = {
+  id: string;
+  job_id: string;
+  name: string;
+  status: string;
+  start_date: string | null;
+  due_date: string | null;
+  position: number;
+};
+
 export type EstimateRoom = {
   id: string;
   job_id: string;

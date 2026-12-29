@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import {
   supabase,
   Job,
+  JobRoom,
   JobStatus,
   ChecklistItem,
   JobFile,
@@ -14,6 +15,7 @@ import FileThumb from "./FileThumb";
 import EstimateUpload from "./EstimateUpload";
 import EstimateRoomsEditor from "./EstimateRoomsEditor";
 import InvoicesSection from "./InvoicesSection";
+import RoomsSection from "./RoomsSection";
 import { apiPost } from "../lib/api";
 
 function categoryFolder(category: FileCategory) {
@@ -36,6 +38,8 @@ export default function JobModal({
   statuses,
   userId,
   isAdmin,
+  rooms,
+  estimateNames,
   onClose,
   onChanged,
 }: {
@@ -43,6 +47,8 @@ export default function JobModal({
   statuses: JobStatus[];
   userId: string;
   isAdmin: boolean;
+  rooms: JobRoom[];
+  estimateNames: string[];
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -174,13 +180,17 @@ export default function JobModal({
         <div className="job-detail-grid">
           <div>
             <label>Status</label>
-            <select value={job.status} onChange={(e) => updateStatus(e.target.value)}>
-              {statuses.map((s) => (
-                <option key={s.id} value={s.name}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+            {rooms.length > 0 ? (
+              <p>Set by room, below</p>
+            ) : (
+              <select value={job.status} onChange={(e) => updateStatus(e.target.value)}>
+                {statuses.map((s) => (
+                  <option key={s.id} value={s.name}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           <div>
             <label>Address</label>
@@ -202,6 +212,23 @@ export default function JobModal({
             <label>Dropbox folder</label>
             <p className="mono">{job.dropbox_folder_path}</p>
           </div>
+        </div>
+
+        <div className="job-section">
+          <label>Rooms{rooms.length > 0 ? ` (${rooms.length})` : ""}</label>
+          <p className="muted rooms-hint">
+            {rooms.length > 0
+              ? "Each room has its own stage and dates. Changes save automatically."
+              : "Add rooms only if parts of this job are at different stages."}
+          </p>
+          <RoomsSection
+            job={job}
+            rooms={rooms}
+            estimateNames={estimateNames}
+            statuses={statuses}
+            isAdmin={isAdmin}
+            onChanged={onChanged}
+          />
         </div>
 
         <div className="job-section">

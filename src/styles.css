@@ -170,6 +170,43 @@ button.link-button:hover { background: none; color: var(--primary-dark); text-de
   display: flex; align-items: center; justify-content: space-between; margin-top: 4px;
 }
 .job-card-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.job-card-rooms { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.job-card-rooms-count { font-size: 0.75rem; font-weight: 700; color: var(--ink); width: 100%; }
+.job-card-room {
+  font-size: 0.75rem; padding: 2px 7px; border-radius: 6px; background: #fff7ed; color: #7c2d12;
+}
+.rooms-hint { margin: 2px 0 8px; font-size: 0.85rem; }
+
+/* Rows on the By client page, and a job's rooms */
+.track-row {
+  display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(150px, 1fr) 140px 140px 88px;
+  gap: 10px; align-items: center;
+}
+.track-row input, .stage-select {
+  padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; width: 100%; min-width: 0;
+  background: var(--surface); color: var(--ink); font-size: 0.86rem;
+}
+.stage-select { border-left: 6px solid var(--border); font-weight: 600; }
+button.link-button.track-name { text-align: left; font-weight: 650; font-size: 0.95rem; color: var(--ink); }
+.track-date { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.job-section .track-date, .track-date { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+.job-room-row { margin-bottom: 8px; }
+.rooms-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.rooms-add .inline-form { margin: 0; }
+.modal .track-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) 122px 122px 56px; gap: 7px; }
+.modal .track-row input, .modal .stage-select { padding: 7px 6px; font-size: 0.8rem; }
+
+.clients-view { display: flex; flex-direction: column; gap: 12px; }
+.client-group { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+button.client-group-header {
+  width: 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; text-align: left;
+  background: #f8f9fa; color: var(--ink); border-radius: 0; padding: 12px 16px;
+}
+button.client-group-header:hover { background: #eef0f3; }
+.client-group-name { font-size: 1.02rem; font-weight: 700; }
+.client-group-stages { display: flex; flex-wrap: wrap; gap: 5px; margin-left: auto; }
+.client-job { padding: 12px 16px; border-top: 1px solid var(--border); }
+.client-job .job-rooms { margin: 10px 0 2px 14px; padding-left: 14px; border-left: 2px solid var(--border); }
 .pill {
   font-size: 0.72rem; font-weight: 600; padding: 2px 7px; border-radius: 6px;
   background: #f1f2f4; color: var(--muted); display: inline-flex; align-items: center; gap: 3px;
@@ -463,12 +500,20 @@ button.link-button:hover { background: none; color: var(--primary-dark); text-de
   }
   .estimate-delivery-row { border-style: dashed; }
 
+  .track-row, .modal .track-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .modal .track-row input, .modal .stage-select { font-size: 16px; }
+  .track-row > .link-button:not(.track-name) { justify-self: start; }
+  .track-row > .track-name { grid-column: 1 / -1; }
+  .track-row > .stage-select, .track-row > .muted { grid-column: 1 / -1; }
+  .client-job .job-rooms { margin-left: 0; padding-left: 10px; }
+  .client-group-stages { margin-left: 0; width: 100%; }
+
   /* Bigger touch targets everywhere on mobile */
   button { min-height: 42px; font-size: 0.92rem; }
   button.link-button { min-height: auto; }
   .job-form input, .job-form select, .job-form textarea,
   .job-detail-grid select, .search-input, .upload-row select,
-  .inline-form input, .payment-amount-input {
+  .inline-form input, .payment-amount-input, .track-row input, .stage-select {
     min-height: 42px; font-size: 16px; /* 16px prevents iOS auto-zoom on focus */
   }
   .checklist-row input[type="checkbox"], .payments-list input[type="checkbox"] {
